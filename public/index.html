@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coverage Gap Analyzer — sample</title>
+<style>body{font-family:system-ui,sans-serif;margin:0;background:#f6f4ef;color:#16130e}main{max-width:880px;margin:auto;padding:24px}h1{font-size:2.2rem}label{display:block;margin:12px 0 4px;font-weight:600}input,select{padding:10px;width:100%;box-sizing:border-box}button{background:#c8102e;color:#fff;border:0;padding:12px 20px;margin:16px 8px 0 0;cursor:pointer;font-weight:700}button:focus,input:focus,select:focus{outline:3px solid #16130e;outline-offset:2px}.card{background:#fff;border:2px solid #16130e;padding:18px;margin-top:20px}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #ccc;text-align:left}.num{text-align:right}</style></head>
+<body><main><h1>Coverage Gap Analyzer</h1>
+<p>Sample project by Venkata Lakshmi Kothapalli, Full Stack Developer. Fake/sample data only — illustrative calculation, not financial advice or a quote.</p>
+<label for="profile">Sample profile</label><select id="profile"></select>
+<form id="f">
+<label>Annual income ($) <input name="annualIncome" type="number" min="0" required></label>
+<label>Dependents <input name="dependents" type="number" min="0" max="12" required></label>
+<label>Years of income to replace <input name="yearsToReplace" type="number" min="0" max="40" required></label>
+<label>Debts to clear ($) <input name="debts" type="number" min="0" required></label>
+<label>Education goal ($) <input name="educationGoal" type="number" min="0" required></label>
+<label>Final expenses ($) <input name="finalExpenses" type="number" min="0" required></label>
+<label>Existing coverage ($) <input name="existingCoverage" type="number" min="0" required></label>
+<label>Liquid assets ($) <input name="liquidAssets" type="number" min="0" required></label>
+<label>Monthly budget ($) <input name="monthlyBudget" type="number" min="0" required></label>
+<label>Age band <select name="ageBand"><option>20s</option><option>30s</option><option>40s</option><option>50s</option><option>60s</option></select></label>
+<label>Smoker <select name="smoker"><option value="false">No</option><option value="true">Yes</option></select></label>
+<button type="submit">Analyze coverage</button>
+</form>
+<section class="card" aria-live="polite" id="out"><p>Choose a sample profile and analyze.</p></section>
+</main><script>
+const $=s=>document.querySelector(s), money=c=>"$"+(c/100).toLocaleString(undefined,{maximumFractionDigits:0});
+let profiles=[];
+fetch("/api/profiles").then(r=>r.json()).then(d=>{profiles=d.profiles;$("#profile").innerHTML=profiles.map((p,i)=>`<option value="${i}">${p.label}</option>`).join("");load(0);});
+function load(i){const p=profiles[i],f=$("#f");const set=(n,v)=>f.elements[n].value=v;
+set("annualIncome",p.annualIncomeCents/100);set("dependents",p.dependents);set("yearsToReplace",p.yearsToReplace);set("debts",p.debtsCents/100);set("educationGoal",p.educationGoalCents/100);set("finalExpenses",p.finalExpensesCents/100);set("existingCoverage",p.existingCoverageCents/100);set("liquidAssets",p.liquidAssetsCents/100);set("monthlyBudget",p.monthlyBudgetCents/100);set("ageBand",p.ageBand);set("smoker",String(p.smoker));}
+$("#profile").addEventListener("change",e=>load(+e.target.value));
+$("#f").addEventListener("submit",async e=>{e.preventDefault();const f=e.target,v=n=>+f.elements[n].value;
+const input={annualIncomeCents:v("annualIncome")*100,dependents:v("dependents"),yearsToReplace:v("yearsToReplace"),debtsCents:v("debts")*100,educationGoalCents:v("educationGoal")*100,finalExpensesCents:v("finalExpenses")*100,existingCoverageCents:v("existingCoverage")*100,liquidAssetsCents:v("liquidAssets")*100,monthlyBudgetCents:v("monthlyBudget")*100,ageBand:f.elements.ageBand.value,smoker:f.elements.smoker.value==="true"};
+const r=await(await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(input)})).json();
+if(!r.ok){$("#out").innerHTML="<p>Please fix: "+Object.values(r.errors||{}).join(" ")+"</p>";return;}
+$("#out").innerHTML=`<h2>${r.status.replaceAll("-"," ")} — gap ${money(r.gapCents)}</h2>
+<p>Gross need ${money(r.grossNeedCents)} · resources ${money(r.resourcesCents)} · coverage ratio ${Math.round(r.coverageRatio*100)}%</p>
+<p>Illustrative premium for full gap: ${money(r.estimatedMonthlyPremiumCents)}/month (${r.affordable?"within":"above"} budget). Budget alone could buy about ${money(r.budgetCoverageCents)} in this sample model.</p>
+<table><caption>Needs breakdown</caption>${r.breakdown.map(b=>`<tr><td>${b.label}<br><small>${b.note}</small></td><td class="num">${money(b.amountCents)}</td></tr>`).join("")}</table>
+<h3>Scenarios</h3><table>${r.scenarios.map(s=>`<tr><td>${s.label}</td><td class="num">${money(s.coverageCents)}</td><td class="num">${money(s.monthlyPremiumCents)}/mo</td><td class="num">remaining ${money(s.remainingGapCents)}</td></tr>`).join("")}</table>
+<h3>Action plan</h3><ul>${r.actionPlan.map(a=>`<li>${a}</li>`).join("")}</ul><p><small>${r.disclaimer}</small></p>`;});
+</script></body></html>
