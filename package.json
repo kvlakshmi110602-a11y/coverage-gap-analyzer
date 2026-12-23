@@ -1,0 +1,17 @@
+{
+  "name": "coverage-gap-analyzer",
+  "version": "1.0.0",
+  "description": "Coverage Gap Analyzer \u2014 React/TypeScript UI + Node.js REST API estimating life-insurance needs, gap, scenarios and affordability from sample data. Illustrative only, not financial advice.",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test tests/coverage.test.js"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.3",
+    "typescript": "^5.5.0"
+  }
+}
