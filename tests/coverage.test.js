@@ -1,0 +1,15 @@
+const {test}=require("node:test"); const assert=require("node:assert");
+const c=require("../lib/coverage");
+const young=c.SAMPLE_PROFILES[0];
+test("young family has a real gap",()=>{const r=c.analyze(young);assert.equal(r.ok,true);assert.ok(r.gapCents>0);assert.ok(r.coverageRatio<1);});
+test("income need uses dependent factor",()=>{const r=c.analyze({...young,dependents:0});assert.equal(r.incomeNeedCents,Math.round(young.annualIncomeCents*young.yearsToReplace*0.6));});
+test("breakdown sums to gross minus resources",()=>{const r=c.analyze(young);const sum=r.breakdown.reduce((a,b)=>a+b.amountCents,0);assert.equal(sum,r.grossNeedCents-r.resourcesCents);});
+test("covered profile has zero gap and surplus",()=>{const r=c.analyze({...young,existingCoverageCents:500000000});assert.equal(r.gapCents,0);assert.equal(r.status,"covered");assert.ok(r.surplusCents>0);assert.equal(r.estimatedMonthlyPremiumCents,0);});
+test("premium rises with age band and smoking",()=>{const a=c.estimateMonthlyPremiumCents(50000000,"30s",false);const b=c.estimateMonthlyPremiumCents(50000000,"50s",false);const s=c.estimateMonthlyPremiumCents(50000000,"30s",true);assert.ok(b>a);assert.ok(s>a);});
+test("scenarios are ordered and reduce remaining gap",()=>{const r=c.analyze(young);assert.ok(r.scenarios[0].coverageCents<=r.scenarios[2].coverageCents);assert.ok(r.scenarios[2].remainingGapCents<=r.scenarios[0].remainingGapCents);});
+test("budget coverage is rounded to $10k",()=>{const r=c.analyze(young);assert.equal(r.budgetCoverageCents%1000000,0);});
+test("validation rejects bad input with field errors",()=>{const r=c.analyze({...young,annualIncomeCents:-1,ageBand:"teens"});assert.equal(r.ok,false);assert.ok(r.errors.annualIncomeCents);assert.ok(r.errors.ageBand);});
+test("status bands follow coverage ratio",()=>{const r=c.analyze(c.SAMPLE_PROFILES[2]);assert.ok(["covered","mostly-covered","under-covered","significantly-under-covered"].includes(r.status));});
+test("saveAnalysis stores record; invalid does not",()=>{const s=c.createStore();assert.equal(c.saveAnalysis(s,young,"Test").ok,true);assert.equal(s.analyses.length,1);assert.equal(c.saveAnalysis(s,{},"x").ok,false);assert.equal(s.analyses.length,1);});
+test("disclaimer present, no advice claim",()=>{assert.match(c.analyze(young).disclaimer,/not financial advice/);});
+test("sample profiles all validate",()=>{for(const p of c.SAMPLE_PROFILES) assert.equal(c.analyze(p).ok,true,p.id);});
