@@ -1,0 +1,3 @@
+export interface CoverageInput{annualIncomeCents:number;dependents:number;yearsToReplace:number;debtsCents:number;educationGoalCents:number;finalExpensesCents:number;existingCoverageCents:number;liquidAssetsCents:number;monthlyBudgetCents:number;ageBand:string;smoker:boolean}
+export interface Scenario{label:string;coverageCents:number;monthlyPremiumCents:number;remainingGapCents:number}
+export interface AnalysisResult{ok:boolean;gapCents:number;grossNeedCents:number;resourcesCents:number;coverageRatio:number;status:string;estimatedMonthlyPremiumCents:number;affordable:boolean;budgetCoverageCents:number;scenarios:Scenario[];actionPlan:string[];disclaimer:string}
